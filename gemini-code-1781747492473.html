@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>북스 플래닛 - Books Planet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    
+    <style>
+        body { 
+            margin: 0; overflow: hidden; background-color: #03030a; 
+            background-size: cover; background-position: center; background-attachment: fixed;
+            color: white; 
+            font-family: 'Jua', sans-serif; 
+            letter-spacing: 0.5px;
+        }
+        #universe { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1; cursor: crosshair; }
+        
+        .ui-layer { 
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+            z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; 
+        }
+        .ui-layer > div, .ui-layer > button { pointer-events: auto; }
+
+        #auth-container { display: flex; justify-content: center; align-items: center; }
+
+        .auth-box { 
+            background: rgba(10, 10, 25, 0.75); backdrop-filter: blur(12px); 
+            border: 1px solid rgba(255, 255, 255, 0.15); padding: 40px; border-radius: 20px; 
+            text-align: center; box-shadow: 0 0 30px rgba(116, 185, 255, 0.2); width: 320px; 
+        }
+        .title-logo {
+            font-size: 38px; margin-bottom: 30px; font-weight: normal;
+            background: linear-gradient(45deg, #74b9ff, #a29bfe); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        input[type="text"], textarea {
+            width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; font-family: 'Jua', sans-serif; font-size: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.05); color: white; box-sizing: border-box;
+        }
+        input:focus, textarea:focus { outline: none; border-color: #74b9ff; }
+
+        select {
+            width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; font-family: 'Jua', sans-serif; font-size: 16px;
+            border: 1px solid #ccc; background-color: #f5f6fa; color: #000000; box-sizing: border-box;
+        }
+
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-family: 'Jua', sans-serif; font-size: 18px; cursor: pointer; transition: all 0.2s ease; margin-top: 5px;}
+        .btn-main { background: linear-gradient(135deg, #74b9ff, #a29bfe); color: white; font-size: 22px; width: 100%; padding: 20px; border-radius: 50px; box-shadow: 0 0 20px rgba(116,185,255,0.4); }
+        .btn-main:hover { transform: scale(1.05); }
+        .btn-group { display: flex; gap: 15px; justify-content: center; margin-top: 10px; }
+        .btn-group .btn { flex: 1; background: #fff; color: #000; }
+        .btn-action { background: #74b9ff; color: #000; width: 100%; margin-top: 10px; }
+        .btn-success { background: #2ecc71; color: white; width: 100%; display: none; margin-top: 15px; }
+        .btn-back { background: transparent; color: #aaa; border: 1px solid #555; width: 100%; margin-top: 15px; }
+
+        #main-ui { display: none; position: absolute; top: 20px; left: 20px; }
+        .home-logo {
+            cursor: pointer; font-size: 28px; letter-spacing: 2px;
+            background: linear-gradient(45deg, #74b9ff, #a29bfe); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 6px; transition: transform 0.2s ease; display: inline-block;
+        }
+        .home-logo:hover { transform: scale(1.06); }
+        
+        #other-planets-btn { position: absolute; top: 20px; right: 20px; background: #a29bfe; color: white; display: none; z-index: 50; }
+        #user-info-display { font-size: 20px; margin-bottom: 12px; text-shadow: 0 0 10px rgba(255,255,255,0.3); color: #ecf0f1; }
+
+        .modal { 
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); 
+            background: rgba(15, 15, 30, 0.95); padding: 35px; border-radius: 15px; border: 1px solid #74b9ff; 
+            flex-direction: column; width: 340px; box-shadow: 0 0 25px rgba(116, 185, 255, 0.3); z-index: 40;
+        }
+
+        #review-detail-modal {
+            width: 700px; max-width: 90vw; height: 500px; max-height: 80vh; 
+            border: 2px solid #ff9ff3; box-shadow: 0 0 30px rgba(255, 159, 243, 0.2);
+        }
+        .close-btn { position: absolute; top: 10px; right: 20px; background: none; border: none; color: #aaa; font-size: 32px; cursor: pointer; transition: color 0.2s; font-family: sans-serif; }
+        .close-btn:hover { color: #ff5555; }
+        
+        .review-header { text-align: left; margin-bottom: 20px; border-bottom: 1px solid #444; padding-bottom: 15px; }
+        .review-title-txt { color: #badc58; font-size: 24px; margin: 0 0 8px 0; }
+        .review-author-txt { color: #badc58; font-size: 18px; margin: 0; }
+
+        .review-content-wrapper { display: flex; gap: 20px; height: calc(100% - 130px); }
+        .review-col { flex: 1; border: 2px solid #333; background: rgba(255, 255, 255, 0.03); border-radius: 10px; padding: 20px; overflow-y: auto; }
+        .review-col h4 { margin-top: 0; color: #f1f2f6; border-bottom: 1px dashed #555; padding-bottom: 10px; text-align: center; font-size: 20px; }
+        .review-card { background: rgba(0, 0, 0, 0.6); border: 1px solid #555; padding: 15px; border-radius: 8px; margin-bottom: 15px; font-size: 16px; }
+        
+        .review-footer { display: flex; justify-content: flex-end; align-items: center; margin-top: 15px; height: 40px; }
+        .btn-link { background: transparent; color: #74b9ff; border: 2px solid #74b9ff; padding: 8px 24px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease; font-size: 18px; font-family: 'Jua', sans-serif;}
+        .btn-link:hover { background: #74b9ff; color: #000; box-shadow: 0 0 15px rgba(116, 185, 255, 0.5); }
+
+        #link-selection-modal { z-index: 45; border: 2px solid #74b9ff; }
+        .link-list-item { background: #222; border: 1px solid #555; color: #fff; padding: 15px; margin-bottom: 10px; border-radius: 8px; cursor: pointer; text-align: left; font-size:18px;}
+        .link-list-item:hover { border-color: #74b9ff; background: #333; }
+        
+        .search-wrapper {
+            display: none; position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            width: 350px; z-index: 50;
+        }
+        .search-bar {
+            width: 100%; padding: 14px 20px; border-radius: 30px; border: none; font-family: 'Jua', sans-serif;
+            background: rgba(255, 255, 255, 0.95); color: #000; font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3); outline: none; box-sizing: border-box;
+            transition: all 0.3s; text-align: center;
+        }
+        .search-bar:focus { border-radius: 15px 15px 0 0; background: #fff; }
+        
+        .search-dropdown {
+            display: none; position: absolute; top: 100%; left: 0; width: 100%;
+            background: rgba(255, 255, 255, 0.95); border-radius: 0 0 15px 15px;
+            box-shadow: 0 8px 15px rgba(0,0,0,0.3); padding: 10px; box-sizing: border-box;
+        }
+        .search-dropdown h4 { margin: 5px 0 10px 0; color: #555; font-size: 16px; text-align: center; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        .rec-item { 
+            background: transparent; padding: 10px 15px; border-radius: 8px; margin-bottom: 5px; font-size:18px;
+            cursor: pointer; color: #000; display: flex; justify-content: space-between;
+        }
+        .rec-item:hover { background: rgba(116, 185, 255, 0.2); color: #0984e3; }
+
+        #planet-custom-modal { z-index: 45; }
+        .color-palette { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 20px 0; padding: 0 10px; }
+        .color-swatch { 
+            width: 35px; height: 35px; border-radius: 50%; cursor: pointer; 
+            border: 2px solid rgba(255,255,255,0.2); box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            transition: all 0.2s ease;
+        }
+        .color-swatch:hover { transform: scale(1.2); border-color: #fff; }
+    </style>
+</head>
+<body>
+
+    <canvas id="universe"></canvas>
+
+    <div class="ui-layer">
+        
+        <div class="search-wrapper" id="search-wrapper">
+            <input type="text" class="search-bar" id="search-target-id" placeholder="🔍 다른 은하계 유저 검색 (Enter)" onfocus="openSearchDropdown()" onblur="closeSearchDropdownDelayed()" onkeydown="handleSearchEnter(event)">
+            <div class="search-dropdown" id="search-dropdown">
+                <h4>⭐ 연관 추천 행성</h4>
+                <div id="recommendation-list"></div>
+            </div>
+        </div>
+
+        <div id="auth-container">
+            <div id="intro-screen" class="auth-box">
+                <h1 class="title-logo">BOOKS PLANET</h1>
+                <button class="btn btn-main" onclick="goToChoice()">북스 플래닛 시작하기 🪐</button>
+            </div>
+            <div id="choice-screen" class="auth-box" style="display: none;">
+                <h2 style="margin-bottom:25px;">환영합니다!</h2>
+                <div class="btn-group">
+                    <button class="btn" onclick="goToExistingForm()">기존 사용자</button>
+                    <button class="btn" onclick="goToNewForm()">신규 사용자</button>
+                </div>
+            </div>
+            <div id="new-user-screen" class="auth-box" style="display: none;">
+                <h2>신규 사용자 등록</h2>
+                <input type="text" id="new-username" placeholder="사용할 아이디 입력">
+                <button class="btn btn-action" onclick="createNewId()">아이디 생성하기</button>
+                <p id="new-msg" style="color: #ff5555; margin-top: 10px; font-size: 14px; min-height: 20px;"></p>
+                <button class="btn btn-success" id="create-planet-btn" onclick="enterUniverse(true)">나만의 행성 만들기 🪐</button>
+                <button class="btn btn-back" onclick="backToChoice()">뒤로가기</button>
+            </div>
+            <div id="existing-user-screen" class="auth-box" style="display: none;">
+                <h2>기존 사용자 로그인</h2>
+                <input type="text" id="existing-username" placeholder="등록된 아이디 입력">
+                <button class="btn btn-action" onclick="loginExisting()">로그인</button>
+                <p id="exist-msg" style="color: #ff5555; margin-top: 10px; font-size: 14px; min-height: 20px;"></p>
+                <button class="btn btn-back" onclick="backToChoice()">뒤로가기</button>
+            </div>
+        </div>
+
+        <div id="main-ui">
+            <div class="home-logo" onclick="goHome()" title="처음 화면으로 돌아가기">BOOKS PLANET 🏠</div>
+            <div id="user-info-display"></div>
+            <button id="add-book-btn" class="btn" style="background:#fff; color:#000;" onclick="openBookModal()">+ 책 추가하기</button>
+        </div>
+
+        <button id="other-planets-btn" class="btn" onclick="toggleUniverseView()">행성 구경하기 🔭</button>
+
+        <div id="book-modal" class="modal">
+            <h3 style="margin-top:0; color:#74b9ff; font-size:24px;">새로운 독서 기록</h3>
+            <label>분야 선택 (한국십진분류표)
+                <select id="book-category">
+                    <option value="총류">000 총류 📚</option>
+                    <option value="철학">100 철학 🏛️</option>
+                    <option value="종교">200 종교 🛐</option>
+                    <option value="사회과학">300 사회과학 🤝</option>
+                    <option value="자연과학">400 자연과학 🔬</option>
+                    <option value="기술과학">500 기술과학 ⚙️</option>
+                    <option value="예술">600 예술 🎨</option>
+                    <option value="언어">700 언어 🗣️</option>
+                    <option value="문학">800 문학 📖</option>
+                    <option value="역사">900 역사 🗺️</option>
+                </select>
+            </label>
+            <label>책 제목 <input type="text" id="book-title"></label>
+            <label>저자 명 <input type="text" id="book-author"></label>
+            <label>독후감 기록 <textarea id="book-review" rows="3" placeholder="의견을 나누고 싶은 내용을 작성하세요."></textarea></label>
+            <button class="btn btn-action" style="background:#74b9ff; color:#000;" onclick="addBook()">행성 고리에 추가</button>
+            <button class="btn btn-back" onclick="closeBookModal()">취소</button>
+        </div>
+
+        <div id="review-detail-modal" class="modal">
+            <button class="close-btn" onclick="closeReviewDetail()">×</button>
+            <div class="review-header">
+                <p id="detail-title" class="review-title-txt">제목 | </p>
+                <p id="detail-author" class="review-author-txt">저자 | </p>
+            </div>
+            <div class="review-content-wrapper">
+                <div class="review-col">
+                    <h4>선택한 독후감</h4>
+                    <div id="detail-selected-review"></div>
+                </div>
+                <div class="review-col">
+                    <h4>다른 행성의 독후감</h4>
+                    <div id="detail-other-reviews"></div>
+                </div>
+            </div>
+            <div class="review-footer">
+                <button id="link-mode-btn" class="btn-link" onclick="openLinkSelectionModal()">Link 🔗</button>
+            </div>
+        </div>
+
+        <div id="link-selection-modal" class="modal">
+            <h3 style="margin-top:0; color:#74b9ff; font-size:24px;">연계할 도서 선택 🔗</h3>
+            <p id="link-target-info" style="color:#aaa; font-size:15px; margin-bottom:15px;"></p>
+            <div id="link-book-list" style="display:flex; flex-direction:column; max-height:250px; overflow-y:auto; padding-right:10px;"></div>
+            <button class="btn btn-back" onclick="closeLinkSelectionModal()">취소</button>
+        </div>
+
+        <div id="planet-custom-modal" class="modal">
+            <h3 style="margin-top:0; color:#a29bfe; font-size:24px;">나만의 행성 디자인 🎨</h3>
+            <p style="font-size:16px; color:#ddd;">우주에 단 하나뿐인 빛깔을 골라보세요.</p>
+            <div class="color-palette">
+                <div class="color-swatch" style="background: linear-gradient(135deg, #74b9ff, #0984e3);" onclick="setPlanetStyle('blue')" title="지구 블루"></div>
+                <div class="color-swatch" style="background: linear-gradient(135deg, #ffc3a0, #ffafbd);" onclick="setPlanetStyle('cotton_candy')" title="파스텔 솜사탕"></div>
+                <div class="color-swatch" style="background: linear-gradient(135deg, #00f2fe, #4facfe);" onclick="setPlanetStyle('aurora')" title="오로라 그린"></div>
+                <div class="color-swatch" style="background: linear-gradient(135deg, #fbc2eb, #a6c1ee);" onclick="setPlanetStyle('nebula')" title="네뷸라 믹스"></div>
+                <div class="color-swatch" style="background: linear-gradient(135deg, #cc2b5e, #753a88);" onclick="setPlanetStyle('galaxy')" title="다크 갤럭시"></div>
+                <div class="color-swatch" style="background: linear-gradient(135deg, #f6d365, #fda085);" onclick="setPlanetStyle('starlight')" title="스타라이트"></div>
+                <div class="color-swatch" style="background: linear-gradient(135deg, #a29bfe, #6c5ce7);" onclick="setPlanetStyle('purple')" title="자수정 퍼플"></div>
+                <div class="color-swatch" style="background: linear-gradient(135deg, #55efc4, #00b894);" onclick="setPlanetStyle('green')" title="에메랄드"></div>
+            </div>
+            <!-- 커스텀 분리! 가스띠와 고리를 각각 켜고 끌 수 있게 체크박스 2개로 분할 -->
+            <label style="display:flex; align-items:center; gap:10px; margin-top:10px; cursor:pointer; font-size: 16px;">
+                <input type="checkbox" id="custom-stripes-check" onchange="toggleStripes()" style="width:20px; height:20px;">
+                가스 행성(대기권 띠) 무늬 켜기
+            </label>
+            <label style="display:flex; align-items:center; gap:10px; margin-top:10px; cursor:pointer; font-size: 16px;">
+                <input type="checkbox" id="custom-ring-check" onchange="toggleRing()" style="width:20px; height:20px;">
+                행성 고리(Ring) 켜기
+            </label>
+            <button class="btn btn-action" onclick="closeCustomModal()">적용 완료</button>
+        </div>
+
+    </div>
+
+<script>
+    document.fonts.ready.then(function () {
+        animate(); 
+    });
+
+    const registeredUsers = new Set(['지원팀유빈', '임마누엘칸트', '별빛서재']); 
+    let currentUser = null;
+    let showOtherPlanets = false; 
+    let tempNewId = "";
+    
+    let cameraX = 0, cameraY = 0;
+    let targetCameraX = 0, targetCameraY = 0; 
+    const keys = { ArrowUp: false, ArrowDown: false, ArrowLeft: false, ArrowRight: false };
+
+    let mouseX = 0, mouseY = 0;
+    let hoveredBookInfo = null; 
+    let clickedBookData = null; 
+
+    let connectSourceBook = null;
+    let connectSourceOwner = null;
+    let myPlanetHitbox = null; 
+
+    const planetThemes = {
+        'blue': ['#74b9ff', '#0984e3', '#001b3a'],
+        'red': ['#fab1a0', '#d63031', '#2d0404'],
+        'green': ['#55efc4', '#00b894', '#002b22'],
+        'yellow': ['#ffeaa7', '#fdcb6e', '#3d2000'],
+        'purple': ['#a29bfe', '#6c5ce7', '#1a0b2e'],
+        'cotton_candy': ['#ffc3a0', '#ffafbd', '#5a2e3d'], 
+        'aurora': ['#00f2fe', '#4facfe', '#002340'], 
+        'nebula': ['#fbc2eb', '#a6c1ee', '#2c3e50'], 
+        'galaxy': ['#cc2b5e', '#753a88', '#11052c'], 
+        'starlight': ['#f6d365', '#fda085', '#3d1c00'] 
+    };
+
+    const categoryColors = {
+        '총류': '#ff4757', '철학': '#ffa502', '종교': '#eccc68', '사회과학': '#7efff5',
+        '자연과학': '#1e90ff', '기술과학': '#a29bfe', '예술': '#ff7f50', '언어': '#d2b48c',
+        '문학': '#badc58', '역사': '#2ed573'       
+    };
+
+    // 각 객체에 hasRing 옵션을 추가했습니다!
+    const universeData = {
+        '지원팀유빈': { x: 0, y: 0, categories: ['문학'], theme: 'cotton_candy', hasStripes: true, hasRing: true, books: [{id: 1, title: '데미안', author: '헤르만 헤세', review: '나를 찾아가는 정체성의 여정!', category: '문학', angle: 0, links: []}] },
+        '임마누엘칸트': { x: 750, y: -600, categories: ['철학'], theme: 'starlight', hasStripes: false, hasRing: false, books: [{id: 2, title: '순수이성비판', author: '칸트', review: '이성의 한계를 정밀하게 분석하다.', category: '철학', angle: 0, links: []}] },
+        '별빛서재': { x: -800, y: 750, categories: ['자연과학', '역사'], theme: 'aurora', hasStripes: true, hasRing: true, books: [
+            {id: 3, title: '코스모스', author: '칼 세이건', review: '우주 앞에 인간은 먼지같다.', category: '자연과학', angle: 0, links: [4]}, 
+            {id: 4, title: '사피엔스', author: '유발 하라리', review: '인류 문명의 거대한 연대기.', category: '역사', angle: 2.09, links: [3]},
+            {id: 5, title: '이기적 유전자', author: '리처드 도킨스', review: '생명에 대한 차가운 시선.', category: '자연과학', angle: 4.18, links: []}
+        ]}
+    };
+
+    const canvas = document.getElementById('universe');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const stars = [];
+    const starColors = ['#ffffff', '#ffeaa7', '#74b9ff', '#a29bfe'];
+    for (let i = 0; i < 300; i++) {
+        stars.push({
+            x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
+            radius: Math.random() * 1.5 + 0.3, depth: Math.random() * 0.5 + 0.1, 
+            alpha: Math.random(), color: starColors[Math.floor(Math.random() * starColors.length)]
+        });
+    }
+
+    function getSafePosition() {
+        let x, y, safe; const minDst = 750; let attempts = 0;
+        do {
+            safe = true; x = (Math.random() - 0.5) * 3200; y = (Math.random() - 0.5) * 3200;
+            for (const p of Object.values(universeData)) { if (Math.hypot(p.x - x, p.y - y) < minDst) { safe = false; break; } }
+            attempts++;
+        } while (!safe && attempts < 150);
+        return { x, y };
+    }
+
+    function hideAllAuthScreens() {
+        document.getElementById('intro-screen').style.display = 'none';
+        document.getElementById('choice-screen').style.display = 'none';
+        document.getElementById('new-user-screen').style.display = 'none';
+        document.getElementById('existing-user-screen').style.display = 'none';
+    }
+
+    function goToChoice() { hideAllAuthScreens(); document.getElementById('choice-screen').style.display = 'block'; }
+    function goToNewForm() { hideAllAuthScreens(); document.getElementById('new-user-screen').style.display = 'block'; }
+    function goToExistingForm() { hideAllAuthScreens(); document.getElementById('existing-user-screen').style.display = 'block'; }
+    function backToChoice() { hideAllAuthScreens(); document.getElementById('choice-screen').style.display = 'block'; clearAuthInputs(); }
+    
+    function clearAuthInputs() {
+        document.getElementById('new-username').value = '';
+        document.getElementById('existing-username').value = '';
+        document.getElementById('new-msg').innerText = '';
+        document.getElementById('exist-msg').innerText = '';
+        document.getElementById('create-planet-btn').style.display = 'none';
+    }
+
+    function goHome() {
+        currentUser = null; showOtherPlanets = false; 
+        document.getElementById('main-ui').style.display = 'none';
+        document.getElementById('other-planets-btn').style.display = 'none';
+        document.getElementById('search-wrapper').style.display = 'none';
+        document.getElementById('add-book-btn').style.display = 'inline-block'; 
+        
+        clearAuthInputs(); closeReviewDetail(); closeLinkSelectionModal(); closeCustomModal();
+        document.getElementById('auth-container').style.display = 'flex';
+        hideAllAuthScreens(); document.getElementById('intro-screen').style.display = 'block';
+    }
+
+    function createNewId() {
+        const idInput = document.getElementById('new-username').value.trim();
+        const msg = document.getElementById('new-msg');
+        if (!idInput) { msg.innerText = "사용할 아이디를 입력해주세요."; msg.style.color="#ff5555"; return; }
+        if (registeredUsers.has(idInput)) { msg.innerText = "이미 사용 중인 아이디입니다."; msg.style.color="#ff5555"; return; }
+        tempNewId = idInput; msg.innerText = `✔ [${idInput}] 사용 가능한 아이디입니다!`; msg.style.color = "#2ecc71";
+        document.getElementById('create-planet-btn').style.display = 'block'; 
+    }
+
+    function loginExisting() {
+        const idInput = document.getElementById('existing-username').value.trim();
+        const msg = document.getElementById('exist-msg');
+        if (!idInput) { msg.innerText = "아이디를 입력해주세요."; return; }
+        if (!registeredUsers.has(idInput)) { msg.innerText = "존재하지 않는 사용자입니다."; return; }
+        currentUser = idInput; enterUniverse(false);
+    }
+
+    function enterUniverse(isNew) {
+        if(isNew) {
+            registeredUsers.add(tempNewId);
+            const safePos = getSafePosition();
+            // 기본값은 둘 다 꺼져있음
+            universeData[tempNewId] = { x: safePos.x, y: safePos.y, categories: [], theme: 'blue', hasStripes: false, hasRing: false, books: [] };
+            currentUser = tempNewId;
+        }
+        document.getElementById('auth-container').style.display = 'none';
+        document.getElementById('main-ui').style.display = 'block';
+        document.getElementById('other-planets-btn').style.display = 'block';
+        document.getElementById('user-info-display').innerText = `🪐 ${currentUser}의 우주 정거장`;
+        
+        targetCameraX = universeData[currentUser].x; targetCameraY = universeData[currentUser].y;
+        cameraX = targetCameraX; cameraY = targetCameraY;
+    }
+
+    function openSearchDropdown() {
+        document.getElementById('search-dropdown').style.display = 'block';
+        document.querySelector('.search-bar').style.borderRadius = '15px 15px 0 0';
+    }
+    function closeSearchDropdownDelayed() {
+        setTimeout(() => {
+            document.getElementById('search-dropdown').style.display = 'none';
+            document.querySelector('.search-bar').style.borderRadius = '30px';
+        }, 200);
+    }
+    function handleSearchEnter(e) { if(e.key === 'Enter') searchUser(); }
+
+    function updateRecommendations() {
+        const recList = document.getElementById('recommendation-list');
+        recList.innerHTML = '';
+        
+        let users = Object.entries(universeData)
+            .filter(([id, data]) => id !== currentUser)
+            .sort((a, b) => b[1].books.length - a[1].books.length)
+            .slice(0, 3); 
+
+        if (users.length === 0) {
+            recList.innerHTML = '<div style="color:#aaa; font-size:15px; text-align:center; padding:10px;">아직 방문 가능한 다른 행성이 없습니다.</div>';
+            return;
+        }
+
+        users.forEach(([id, data]) => {
+            const item = document.createElement('div');
+            item.className = 'rec-item';
+            item.innerHTML = `<span>🛸 ${id}</span> <span>📚 ${data.books.length}권</span>`;
+            item.onmousedown = () => searchUser(id); 
+            recList.appendChild(item);
+        });
+    }
+
+    function searchUser(targetId) {
+        let searchId = targetId || document.getElementById('search-target-id').value.trim();
+        if (!searchId) return;
+        if (!universeData[searchId]) { alert('존재하지 않거나 아직 개척되지 않은 행성입니다.'); return; }
+        if (searchId === currentUser) { alert('내 행성은 [내 행성만 보기]를 통해 돌아갈 수 있습니다.'); return; }
+        
+        targetCameraX = universeData[searchId].x; targetCameraY = universeData[searchId].y;
+        document.getElementById('search-target-id').value = ''; document.getElementById('search-target-id').blur();
+    }
+
+    function toggleUniverseView() {
+        showOtherPlanets = !showOtherPlanets;
+        const btn = document.getElementById('other-planets-btn');
+        const addBookBtn = document.getElementById('add-book-btn');
+        const searchWrapper = document.getElementById('search-wrapper');
+        
+        if(showOtherPlanets) {
+            btn.innerText = "내 행성만 보기 🪐";
+            addBookBtn.style.display = 'none'; 
+            searchWrapper.style.display = 'block'; 
+            updateRecommendations(); 
+        } else {
+            btn.innerText = "행성 구경하기 🔭";
+            addBookBtn.style.display = 'inline-block'; 
+            searchWrapper.style.display = 'none';
+            targetCameraX = universeData[currentUser].x; targetCameraY = universeData[currentUser].y;
+        }
+    }
+
+    function openBookModal() { 
+        document.getElementById('book-category').selectedIndex = 0;
+        document.getElementById('book-title').value = '';
+        document.getElementById('book-author').value = '';
+        document.getElementById('book-review').value = '';
+        document.getElementById('book-modal').style.display = 'flex'; 
+    }
+    function closeBookModal() { document.getElementById('book-modal').style.display = 'none'; }
+
+    function openReviewDetail(book, owner) {
+        document.getElementById('detail-title').innerText = `제목 | ${book.title}`;
+        document.getElementById('detail-author').innerText = `저자 | ${book.author}`;
+        
+        connectSourceBook = book; connectSourceOwner = owner;
+
+        const linkBtn = document.getElementById('link-mode-btn');
+        linkBtn.style.display = (owner === currentUser) ? 'inline-block' : 'none'; 
+
+        document.getElementById('detail-selected-review').innerHTML = `
+            <div class="review-card">
+                <div style="font-weight:bold; margin-bottom:10px; color:#ff7675;">🛸 ${owner} (선택됨)</div>
+                <div style="color:#d2dae2; line-height:1.6;">${book.review || '작성된 감상평이 없습니다.'}</div>
+            </div>
+        `;
+
+        const otherReviewsContainer = document.getElementById('detail-other-reviews');
+        otherReviewsContainer.innerHTML = '';
+        let foundOthers = false;
+
+        for (const [uName, uData] of Object.entries(universeData)) {
+            if (uName === owner) continue; 
+            const matches = uData.books.filter(b => b.title.replace(/\s/g, '') === book.title.replace(/\s/g, ''));
+            matches.forEach(m => {
+                foundOthers = true;
+                otherReviewsContainer.innerHTML += `
+                    <div class="review-card">
+                        <div style="font-weight:bold; margin-bottom:10px; color:#74b9ff;">🛸 ${uName}</div>
+                        <div style="color:#d2dae2; line-height:1.6;">${m.review || '작성된 감상평이 없습니다.'}</div>
+                    </div>
+                `;
+            });
+        }
+
+        if(!foundOthers) {
+            otherReviewsContainer.innerHTML = `<div style="color:#777; text-align:center; margin-top:30px; font-size:16px;">아직 이 책을 읽은 다른 은하계 유저가 없습니다.</div>`;
+        }
+        document.getElementById('review-detail-modal').style.display = 'flex';
+    }
+    function closeReviewDetail() { document.getElementById('review-detail-modal').style.display = 'none'; }
+
+    function openLinkSelectionModal() {
+        const modal = document.getElementById('link-selection-modal');
+        const listContainer = document.getElementById('link-book-list');
+        document.getElementById('link-target-info').innerText = `현재 선택됨: [${connectSourceBook.title}]`;
+        
+        listContainer.innerHTML = '';
+        const myBooks = universeData[connectSourceOwner].books;
+        let availableBooks = 0;
+
+        myBooks.forEach(b => {
+            if(b.id !== connectSourceBook.id && !connectSourceBook.links.includes(b.id)) {
+                availableBooks++;
+                const item = document.createElement('div');
+                item.className = 'link-list-item';
+                item.innerHTML = `<strong>📖 ${b.title}</strong><br><span style="font-size:14px; color:#aaa;">저자: ${b.author}</span>`;
+                item.onclick = () => confirmLinkConnection(b.id);
+                listContainer.appendChild(item);
+            }
+        });
+
+        if(availableBooks === 0) listContainer.innerHTML = '<div style="color:#777; text-align:center; margin-top:20px; font-size:16px;">연계할 수 있는 다른 도서가 없습니다.</div>';
+        modal.style.display = 'flex';
+    }
+    function closeLinkSelectionModal() { document.getElementById('link-selection-modal').style.display = 'none'; }
+
+    function confirmLinkConnection(targetId) {
+        const targetBook = universeData[connectSourceOwner].books.find(b => b.id === targetId);
+        if(targetBook) {
+            if(!connectSourceBook.links.includes(targetId)) connectSourceBook.links.push(targetId);
+            if(!targetBook.links.includes(connectSourceBook.id)) targetBook.links.push(connectSourceBook.id);
+            alert(`✅ [${connectSourceBook.title}]와(과) [${targetBook.title}]이(가) 연결되었습니다!`);
+        }
+        closeLinkSelectionModal(); closeReviewDetail();
+    }
+
+    function addBook() {
+        const category = document.getElementById('book-category').value;
+        const title = document.getElementById('book-title').value;
+        const author = document.getElementById('book-author').value;
+        const review = document.getElementById('book-review').value;
+
+        if(!title || !author) { alert("책 제목과 저자는 필수 입력사항입니다!"); return; }
+
+        let myPlanet = universeData[currentUser];
+        if (!myPlanet.categories.includes(category)) myPlanet.categories.push(category);
+
+        myPlanet.books.push({ id: Date.now(), title, author, review, category, angle: 0, links: [] });
+        
+        const totalBooks = myPlanet.books.length;
+        const angleStep = (Math.PI * 2) / totalBooks;
+        myPlanet.books.forEach((b, index) => {
+            b.angle = index * angleStep; 
+        });
+
+        closeBookModal();
+    }
+
+    function openCustomModal() {
+        document.getElementById('planet-custom-modal').style.display = 'flex';
+        // 두 개의 체크박스를 각각의 변수에 맞게 연동해 줍니다!
+        document.getElementById('custom-stripes-check').checked = universeData[currentUser].hasStripes;
+        document.getElementById('custom-ring-check').checked = universeData[currentUser].hasRing;
+    }
+    function closeCustomModal() { document.getElementById('planet-custom-modal').style.display = 'none'; }
+    function setPlanetStyle(themeKey) { universeData[currentUser].theme = themeKey; }
+    
+    // 무늬와 고리의 토글 함수를 독립적으로 분리했습니다.
+    function toggleStripes() { universeData[currentUser].hasStripes = document.getElementById('custom-stripes-check').checked; }
+    function toggleRing() { universeData[currentUser].hasRing = document.getElementById('custom-ring-check').checked; }
+
+    let globalBookPositions = {};
+
+    function drawPlanet(user, data, isMe) {
+        const drawX = (canvas.width / 2) + (data.x - cameraX);
+        const drawY = (canvas.height / 2) + (data.y - cameraY);
+        const sizeMultiplier = showOtherPlanets ? 1.0 : 1.7;
+        const coreRadius = 45 * sizeMultiplier;
+
+        if(drawX < -200 || drawX > canvas.width + 200 || drawY < -200 || drawY > canvas.height + 200) return;
+
+        if (isMe && !showOtherPlanets) {
+            myPlanetHitbox = { x: drawX, y: drawY, r: coreRadius };
+        } else if (isMe && showOtherPlanets) {
+            myPlanetHitbox = null; 
+        }
+
+        const cx = drawX - coreRadius * 0.3; 
+        const cy = drawY - coreRadius * 0.3;
+        const gradient = ctx.createRadialGradient(cx, cy, coreRadius * 0.1, drawX, drawY, coreRadius);
+        
+        let themeKeys = Object.keys(planetThemes);
+        let hash = 0;
+        for(let i=0; i<user.length; i++) hash = user.charCodeAt(i) + ((hash << 5) - hash);
+        let themeKey = isMe ? (data.theme || 'blue') : themeKeys[Math.abs(hash) % themeKeys.length];
+        let colors = planetThemes[themeKey];
+
+        gradient.addColorStop(0, colors[0]);
+        gradient.addColorStop(0.6, colors[1]);
+        gradient.addColorStop(1, colors[2]);
+
+        // 1. 뒤쪽 행성 고리 (hasRing 옵션으로 분리!)
+        if (data.hasRing) {
+            ctx.beginPath();
+            ctx.ellipse(drawX, drawY, coreRadius * 1.6, coreRadius * 0.35, -Math.PI / 6, Math.PI, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(253, 203, 110, 0.5)';
+            ctx.lineWidth = 7 * sizeMultiplier;
+            ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(drawX, drawY, coreRadius, 0, Math.PI * 2);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // 2. 파스텔톤 수채화 구름 가스 띠 (hasStripes 옵션)
+        if (data.hasStripes) {
+            ctx.save();
+            ctx.beginPath(); ctx.arc(drawX, drawY, coreRadius, 0, Math.PI * 2); ctx.clip(); 
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(drawX - coreRadius * 0.1, drawY - coreRadius * 0.3, coreRadius * 0.9, coreRadius * 0.25, -Math.PI / 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+            ctx.beginPath();
+            ctx.ellipse(drawX + coreRadius * 0.2, drawY + coreRadius * 0.4, coreRadius * 0.7, coreRadius * 0.2, -Math.PI / 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.restore();
+        }
+
+        ctx.beginPath();
+        ctx.arc(drawX, drawY, coreRadius, 0, Math.PI * 2);
+        ctx.shadowColor = colors[0];
+        ctx.shadowBlur = 15 * sizeMultiplier;
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = 1;
+        ctx.stroke(); ctx.shadowBlur = 0;
+
+        // 3. 앞쪽 행성 고리 (hasRing 옵션으로 분리!)
+        if (data.hasRing) {
+            ctx.beginPath();
+            ctx.ellipse(drawX, drawY, coreRadius * 1.6, coreRadius * 0.35, -Math.PI / 6, 0, Math.PI);
+            ctx.strokeStyle = 'rgba(253, 203, 110, 0.9)'; 
+            ctx.lineWidth = 7 * sizeMultiplier;
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.ellipse(drawX, drawY, coreRadius * 1.35, coreRadius * 0.28, -Math.PI / 6, 0, Math.PI);
+            ctx.strokeStyle = 'rgba(255, 234, 167, 1)'; 
+            ctx.lineWidth = 2 * sizeMultiplier;
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = 'white'; ctx.font = `15px 'Jua'`;
+        ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+        if(data.categories.length === 0) {
+            ctx.fillText('미정', drawX, drawY);
+        } else {
+            const gap = 16 * sizeMultiplier;
+            const startY = drawY - ((data.categories.length - 1) * gap) / 2;
+            data.categories.forEach((cat, idx) => ctx.fillText(cat, drawX, startY + (idx * gap)));
+        }
+
+        if (showOtherPlanets) {
+            ctx.font = `18px 'Jua'`; ctx.fillStyle = isMe ? '#74b9ff' : '#d2dae2';
+            ctx.fillText(`🛸 ${user}`, drawX, drawY - (coreRadius + 22));
+        }
+
+        const baseRadius = 75;
+        const dynamicOrbitRadius = baseRadius + (data.books.length * 15);
+        const finalRadius = dynamicOrbitRadius * sizeMultiplier;
+
+        if(data.books.length > 0) {
+            ctx.beginPath();
+            ctx.arc(drawX, drawY, finalRadius, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1 * sizeMultiplier;
+            ctx.stroke();
+        }
+
+        const distFromCenter = Math.hypot(mouseX - drawX, mouseY - drawY);
+        const isMouseInGravityField = distFromCenter < (finalRadius + 30 * sizeMultiplier);
+        const currentSpeed = isMouseInGravityField ? 0.0005 : 0.005;
+
+        data.books.forEach(b => {
+            b.links.forEach(tId => {
+                let tb = data.books.find(x => x.id === tId);
+                if (tb && b.id < tb.id) { 
+                    let lead = Math.max(b.angle, tb.angle);
+                    let follow = Math.min(b.angle, tb.angle);
+                    
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, finalRadius, follow, lead);
+                    ctx.strokeStyle = '#03030a'; 
+                    ctx.lineWidth = 4 * sizeMultiplier; 
+                    ctx.stroke();
+
+                    const bx = drawX + Math.cos(b.angle) * finalRadius;
+                    const by = drawY + Math.sin(b.angle) * finalRadius;
+                    const tbx = drawX + Math.cos(tb.angle) * finalRadius;
+                    const tby = drawY + Math.sin(tb.angle) * finalRadius;
+
+                    const midAngle = (b.angle + tb.angle) / 2;
+                    const time = Date.now() * 0.001; 
+                    const wave = Math.sin(time) * 15 * sizeMultiplier; 
+                    const cpRadius = finalRadius + 20 * sizeMultiplier + wave;
+                    const cpX = drawX + Math.cos(midAngle) * cpRadius;
+                    const cpY = drawY + Math.sin(midAngle) * cpRadius;
+
+                    ctx.beginPath();
+                    ctx.moveTo(bx, by);
+                    ctx.quadraticCurveTo(cpX, cpY, tbx, tby);
+                    ctx.strokeStyle = 'rgba(116, 185, 255, 0.8)';
+                    ctx.lineWidth = 2 * sizeMultiplier;
+                    ctx.shadowColor = '#74b9ff';
+                    ctx.shadowBlur = 10 * sizeMultiplier;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0; 
+                }
+            });
+        });
+
+        data.books.forEach(book => {
+            book.angle += currentSpeed; 
+            const bookX = drawX + Math.cos(book.angle) * finalRadius;
+            const bookY = drawY + Math.sin(book.angle) * finalRadius;
+            
+            const bookW = 9 * sizeMultiplier;
+            const bookH = 16 * sizeMultiplier;
+            const borderRadius = 3 * sizeMultiplier;
+
+            globalBookPositions[book.id] = { x: bookX, y: bookY };
+
+            const dist = Math.hypot(bookX - mouseX, bookY - mouseY);
+            if(dist < (12 * sizeMultiplier)) {
+                hoveredBookInfo = { title: book.title, author: book.author, review: book.review || "..." };
+                clickedBookData = { book: book, owner: user }; 
+                ctx.shadowColor = '#fff'; ctx.shadowBlur = 15; 
+            }
+
+            const bookColor = categoryColors[book.category] || '#95a5a6';
+
+            ctx.fillStyle = bookColor;
+            ctx.beginPath();
+            ctx.roundRect(bookX - bookW/2, bookY - bookH/2, bookW, bookH, borderRadius);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#fff'; 
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.shadowBlur = 0; 
+            
+            ctx.fillStyle = '#f1f2f6'; ctx.font = `${Math.floor(14 * sizeMultiplier)}px 'Jua'`;
+            ctx.fillText(book.title, bookX, bookY + bookH/2 + 10);
+        });
+    }
+
+    function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hoveredBookInfo = null; clickedBookData = null; 
+
+        if (currentUser && showOtherPlanets) {
+            const moveSpeed = 20;
+            if (keys.ArrowUp) targetCameraY -= moveSpeed;
+            if (keys.ArrowDown) targetCameraY += moveSpeed;
+            if (keys.ArrowLeft) targetCameraX -= moveSpeed;
+            if (keys.ArrowRight) targetCameraX += moveSpeed;
+        }
+        
+        cameraX += (targetCameraX - cameraX) * 0.08;
+        cameraY += (targetCameraY - cameraY) * 0.08;
+
+        stars.forEach(star => {
+            star.alpha += (Math.random() - 0.5) * 0.04;
+            if(star.alpha < 0.1) star.alpha = 0.1; if(star.alpha > 0.9) star.alpha = 0.9;
+            let sx = (star.x - cameraX * star.depth) % canvas.width;
+            let sy = (star.y - cameraY * star.depth) % canvas.height;
+            if (sx < 0) sx += canvas.width; if (sy < 0) sy += canvas.height;
+            ctx.fillStyle = star.color; ctx.globalAlpha = star.alpha;
+            ctx.beginPath(); ctx.arc(sx, sy, star.radius, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 1.0; 
+
+        if (currentUser) {
+            if (showOtherPlanets) {
+                for (const [user, data] of Object.entries(universeData)) drawPlanet(user, data, user === currentUser);
+            } else {
+                drawPlanet(currentUser, universeData[currentUser], true);
+            }
+        }
+
+        let isHoveringPlanet = false;
+        if (myPlanetHitbox) {
+            const d = Math.hypot(mouseX - myPlanetHitbox.x, mouseY - myPlanetHitbox.y);
+            if (d < myPlanetHitbox.r) isHoveringPlanet = true;
+        }
+        canvas.style.cursor = (hoveredBookInfo || isHoveringPlanet) ? 'pointer' : 'crosshair';
+
+        if (hoveredBookInfo && document.getElementById('review-detail-modal').style.display !== 'flex') {
+            ctx.fillStyle = 'rgba(8, 8, 20, 0.93)'; ctx.strokeStyle = '#74b9ff'; ctx.lineWidth = 1.5;
+            const bx = mouseX + 15, by = mouseY + 15, bw = 240, bh = 105;
+            ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+
+            ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.font = `16px 'Jua'`;
+            ctx.fillText(hoveredBookInfo.title, bx + 12, by + 25);
+            ctx.fillText(`✍ 저자: ${hoveredBookInfo.author}`, bx + 12, by + 48);
+            ctx.fillStyle = '#a4b0be'; ctx.font = `14px 'Jua'`;
+            ctx.fillText(`💬 클릭해서 전체 독후감 및 다른 사람 리뷰 보기!`, bx + 12, by + 72);
+        }
+
+        requestAnimationFrame(animate);
+    }
+
+    canvas.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
+    
+    canvas.addEventListener('click', () => {
+        if (document.getElementById('link-selection-modal').style.display === 'flex' || 
+            document.getElementById('planet-custom-modal').style.display === 'flex') return;
+        
+        if (myPlanetHitbox) {
+            const d = Math.hypot(mouseX - myPlanetHitbox.x, mouseY - myPlanetHitbox.y);
+            if (d < myPlanetHitbox.r) {
+                openCustomModal();
+                return; 
+            }
+        }
+
+        if (clickedBookData) openReviewDetail(clickedBookData.book, clickedBookData.owner);
+    });
+
+    window.addEventListener('keydown', (e) => { if (keys.hasOwnProperty(e.key)) keys[e.key] = true; });
+    window.addEventListener('keyup', (e) => { if (keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+    window.addEventListener('resize', () => { canvas.width = window.innerWidth; canvas.height = window.innerHeight; });
+
+</script>
+</body>
+</html>
